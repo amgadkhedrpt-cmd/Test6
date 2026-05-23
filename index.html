@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BodyFix — Ultimate Payroll & Clinic Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0E1117;--sf:#161B25;--sf2:#1E2535;--bd:#2A3347;
+  --acc:#3B82F6;--grn:#10B981;--amb:#F59E0B;--red:#EF4444;--pur:#8B5CF6;--teal:#34D399;
+  --tx:#E8EDF5;--tx2:#8899AA;--tx3:#4A5568;
+  --pt:#3B82F6;--as:#10B981;--sc:#F59E0B;--hk:#8B5CF6;--nu:#34D399;
+  --font:'IBM Plex Sans Arabic',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--tx);direction:rtl}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--sf)}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:4px}
+
+/* Shell */
+.shell{display:grid;grid-template-rows:52px 1fr;height:100vh;overflow:hidden}
+.topbar{background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 20px;gap:14px}
+.logo{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--acc);text-transform:uppercase;font-family:var(--mono)}
+.logo span{color:var(--tx3)}
+.topbar-mid{font-size:11px;color:var(--tx3);font-family:var(--mono)}
+.topbar-right{margin-right:auto;display:flex;gap:8px;align-items:center}
+.tbtn{background:transparent;border:1px solid var(--bd);border-radius:7px;color:var(--tx2);font-family:var(--font);font-size:12px;padding:5px 13px;cursor:pointer;transition:.15s}
+.tbtn:hover{border-color:var(--acc);color:var(--acc)}
+.tbtn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.tbtn.primary:hover{background:#2563EB}
+
+/* Main */
+.main{display:grid;grid-template-columns:248px 1fr;overflow:hidden}
+
+/* Sidebar */
+.sidebar{background:var(--sf);border-left:1px solid var(--bd);overflow-y:auto;display:flex;flex-direction:column}
+.sb-sec{padding:16px;border-bottom:1px solid var(--bd)}
+.sb-lbl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);font-family:var(--mono);margin-bottom:10px}
+.uz{border:1px dashed var(--bd);border-radius:9px;padding:11px 10px;cursor:pointer;transition:.18s;text-align:center;position:relative;margin-bottom:7px;background:transparent}
+.uz:hover{border-color:var(--acc);background:rgba(59,130,246,.04)}
+.uz.done{border-color:var(--grn);border-style:solid;background:rgba(16,185,129,.04)}
+.uz input{cursor:pointer}
+.uz-icon{font-size:16px;margin-bottom:2px}
+.uz-name{font-size:11px;font-weight:500;color:var(--tx2)}
+.uz.done .uz-name{color:var(--grn)}
+.uz-file{font-size:10px;color:var(--tx3);font-family:var(--mono);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run-btn{width:100%;padding:10px;border-radius:9px;border:none;background:var(--acc);color:#fff;font-family:var(--font);font-weight:600;font-size:13px;cursor:pointer;transition:.18s;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:4px}
+.run-btn:hover:not(:disabled){background:#2563EB}
+.run-btn:disabled{background:var(--bd);color:var(--tx3);cursor:not-allowed}
+.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:7px;padding:9px 11px;font-size:11px;color:#FCA5A5;line-height:1.6;margin-top:8px;white-space:pre-line}
+.nav{display:flex;flex-direction:column}
+.ni{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;transition:.12s;font-size:13px;color:var(--tx2);border-right:2px solid transparent}
+.ni:hover{background:rgba(255,255,255,.02);color:var(--tx)}
+.ni.on{background:rgba(59,130,246,.08);color:var(--acc);border-right-color:var(--acc)}
+.ni-ic{font-size:14px;width:18px;text-align:center}
+.sc{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--sf2);border-radius:7px;margin-bottom:5px}
+.sc-l{font-size:11px;color:var(--tx2)}.sc-v{font-size:12px;font-weight:600;font-family:var(--mono);color:var(--tx)}
+
+/* Content */
+.content{overflow-y:auto;padding:24px}
+.pg{display:none}.pg.on{display:block}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.kpi{background:var(--sf);border:1px solid var(--bd);border-radius:13px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;right:0;left:0;height:2px;background:var(--c,var(--acc))}
+.kv{font-size:22px;font-weight:700;font-family:var(--mono);color:var(--tx);margin-bottom:3px}
+.kl{font-size:12px;color:var(--tx2)}.ks{font-size:10px;color:var(--tx3);margin-top:2px;font-family:var(--mono)}
+
+/* Tables */
+.tcard{background:var(--sf);border:1px solid var(--bd);border-radius:13px;overflow:hidden;margin-bottom:20px}
+.thead-row{display:flex;align-items:center;padding:13px 18px;border-bottom:1px solid var(--bd);gap:10px;flex-wrap:wrap}
+.thead-title{font-size:14px;font-weight:600}
+.sel-wrap{margin-right:auto;display:flex;gap:8px}
+select{background:var(--sf);border:1px solid var(--bd);border-radius:7px;color:var(--tx2);font-family:var(--font);font-size:12px;padding:5px 10px;cursor:pointer;outline:none}
+select:focus{border-color:var(--acc)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 13px;text-align:right;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tx3);font-family:var(--mono);background:var(--sf);white-space:nowrap;border-bottom:1px solid var(--bd)}
+td{padding:9px 13px;font-size:12px;color:var(--tx);border-bottom:1px solid rgba(42,51,71,.45);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,.02);cursor:pointer}
+tbody tr.sel td{background:rgba(59,130,246,.07)!important}
+.td-name{font-weight:500;color:var(--tx)}
+.td-m{font-family:var(--mono);font-size:12px}
+.td-pos{color:var(--grn)!important}.td-neg{color:var(--red)!important}.td-acc{color:var(--acc)!important;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:18px;font-size:11px;font-weight:500}
+.att-ok{color:var(--grn)}.att-warn{color:var(--red)}.att-mid{color:var(--amb)}
+.tfoot { display:flex; justify-content:space-between; align-items:center; padding:11px 16px; border-top:1px solid var(--bd); flex-wrap:wrap; gap:8px; }
+.tfoot-tot{font-size:12px;font-family:var(--mono);color:var(--tx2)}
+.tfoot-tot span{color:var(--acc);font-weight:600}
+
+.progress-container { width: 70px; background: var(--bd); border-radius: 4px; display: inline-block; margin-left: 5px; overflow: hidden; height: 6px; vertical-align: middle; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #ec4899, #00b4d8); width: 0%; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="topbar">
+  <div class="logo">BodyFix <span>/ Payroll</span></div>
+  <div class="topbar-mid" id="periodLbl">— ارفع الـ 5 ملفات للبدء</div>
+  <div class="topbar-right">
+    <button class="tbtn" onclick="exportExcel()">⬇ إكسل الشامل</button>
+  </div>
+</div>
+
+<div class="main">
+
+<div class="sidebar">
+  <div class="sb-sec">
+    <div class="sb-lbl">الملفات المطلوبة (ربط كامل)</div>
+    
+    <div class="uz" id="uz-emp" ondragover="dzo(event,'uz-emp')" ondragleave="dzl('uz-emp')" ondrop="dzd(event,'emp')">
+      <div class="uz-icon" id="ui-emp">👥</div>
+      <div class="uz-name">1. الموظفون والرواتب *</div>
+      <div class="uz-file" id="uf-emp">كشف الموظفين (UT أيام)</div>
+      <input type="file" id="fi-emp" accept=".xlsx,.xls" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="sf(this.files[0],'emp')">
+    </div>
+
+    <div class="uz" id="uz-att" ondragover="dzo(event,'uz-att')" ondragleave="dzl('uz-att')" ondrop="dzd(event,'att')">
+      <div class="uz-icon" id="ui-att">⏱</div>
+      <div class="uz-name">2. ملف البصمة الخام *</div>
+      <div class="uz-file" id="uf-att">سجل الحضور والانصراف اليومي</div>
+      <input type="file" id="fi-att" accept=".xlsx,.xls" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="sf(this.files[0],'att')">
+    </div>
+
+    <div class="uz" id="uz-appts" ondragover="dzo(event,'uz-appts')" ondragleave="dzl('uz-appts')" ondrop="dzd(event,'appts')">
+      <div class="uz-icon" id="ui-appts">📅</div>
+      <div class="uz-name">3. ملف المواعيد *</div>
+      <div class="uz-file" id="uf-appts">Appointments (تفاصيل الـ Sec02)</div>
+      <input type="file" id="fi-appts" accept=".xlsx,.xls" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="sf(this.files[0],'appts')">
+    </div>
+
+    <div class="uz" id="uz-ops" ondragover="dzo(event,'uz-ops')" ondragleave="dzl('uz-ops')" ondrop="dzd(event,'ops')">
+      <div class="uz-icon" id="ui-ops">🚀</div>
+      <div class="uz-name">4. ملف العمليات *</div>
+      <div class="uz-file" id="uf-ops">Ops Steps (المطلوب للتحليل)</div>
+      <input type="file" id="fi-ops" accept=".xlsx,.xls" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="sf(this.files[0],'ops')">
+    </div>
+
+    <div class="uz" id="uz-enc" ondragover="dzo(event,'uz-enc')" ondragleave="dzl('uz-enc')" ondrop="dzd(event,'enc')">
+      <div class="uz-icon" id="ui-enc">✅</div>
+      <div class="uz-name">5. ملف المنجز *</div>
+      <div class="uz-file" id="uf-enc">Encounters (المنجز الفعلي)</div>
+      <input type="file" id="fi-enc" accept=".xlsx,.xls" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="sf(this.files[0],'enc')">
+    </div>
+
+    <button class="run-btn" id="runBtn" onclick="runProcess()" disabled>معالجة وتحليل كافة البيانات ربط كامل 🚀</button>
+    <div id="errBox" class="err hidden"></div>
+  </div>
+
+  <div class="sb-sec" style="padding:12px 0;border-bottom:1px solid var(--bd)">
+    <div class="nav">
+      <div class="ni on" onclick="goto('overview',this)"><span class="ni-ic">◈</span> نظرة عامة الماليات</div>
+      <div class="ni" onclick="goto('employees',this)"><span class="ni-ic">💵</span> كشف الرواتب</div>
+      <div class="ni" onclick="goto('sessions',this)"><span class="ni-ic">📊</span> تفاصيل الجلسات</div>
+      <div class="ni" onclick="goto('analyzer',this)"><span class="ni-ic">🎯</span> نسبة الإنجاز (Ops vs Enc)</div>
+      <div class="ni" onclick="goto('attendance',this)"><span class="ni-ic">◷</span> الحضور وتدقيق الـ UT</div>
+    </div>
+  </div>
+
+  <div class="sb-sec" id="sbStats" style="display:none">
+    <div class="sb-lbl">ملخص سريع</div>
+    <div id="statChips"></div>
+  </div>
+</div>
+
+<div class="content">
+  <div id="emptyMsg" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:14px;color:var(--tx3)">
+    <div style="font-size:48px;opacity:.2">📂</div>
+    <div style="font-size:14px">يرجى رفع الـ 5 ملفات كاملة في خاناتها المخصصة لتفعيل زر المعالجة والربط</div>
+  </div>
+
+  <div class="pg" id="pg-overview">
+    <div class="kpi-row" id="kpiRow"></div>
+    <div class="cg" id="ovCharts"></div>
+  </div>
+
+  <div class="pg" id="pg-employees">
+    <div class="tcard">
+      <div class="thead-row"><span class="thead-title">💰 كشف الرواتب والماليات النهائي</span></div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>الاسم</th><th>الوظيفة</th><th>الفرع</th><th>الأساسي</th><th>الحضور</th><th>التأخير (د)</th><th>الأوفر تايم (د)</th><th>Sec02 السكرتارية</th><th>صافي المستحق</th>
+          </tr></thead>
+          <tbody id="payrollTb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="pg" id="pg-sessions">
+    <div class="tcard">
+      <div class="thead-row"><span class="thead-title">📊 تفاصيل إنتاجية جلسات الطبيب (من ملف المواعيد)</span></div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>اسم الدكتور</th><th>كشف ع ط</th><th>جلسة ع ط</th><th>كشف تغذية</th><th>متابعة تغذية</th><th>جلسات تخسيس</th><th>حجامة</th><th>ريكفري</th><th>تيكار</th><th>الإجمالي</th>
+          </tr></thead>
+          <tbody id="sessionsTb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="pg" id="pg-analyzer">
+    <div class="tcard">
+      <div class="thead-row"><span class="thead-title">🎯 كفاءة ونسبة الإنجاز الكلية للعيادة (العمليات ضد المنجز)</span></div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>اسم الدكتور</th><th>المطلوب (Operations)</th><th>المنجز (Encounters)</th><th>المتبقي (الفارق)</th><th>نسبة الإنجاز</th>
+          </tr></thead>
+          <tbody id="analyzerTb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="pg" id="pg-attendance">
+    <div class="tcard">
+      <div class="thead-row"><span class="thead-title">🔍 سجل الحضور وتدقيق غيابات الـ UT الرقابي</span></div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>الموظف</th><th>UT ملفك اليدوي</th><th>غيابات البصمة</th><th>الفارق</th><th>حالة التطابق</th><th>ملاحظة النظام</th>
+          </tr></thead>
+          <tbody id="attTb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<script>
+const JC = {
+  'Physical therapist':{c:'#3B82F6',l:'علاج طبيعي',ic:'🏥'},
+  'Assistant':         {c:'#10B981',l:'مساعد',       ic:'💆'},
+  'Secretary':         {c:'#F59E0B',l:'سكرتارية',    ic:'📋'},
+  'Housekeeping':      {c:'#8B5CF6',l:'خدمات',       ic:'🧹'},
+  'Nutrition doctor':  {c:'#34D399',l:'تغذية',       ic:'🥗'},
+};
+
+const NO_OVERTIME_ROLES = ["physical therapist", "physical therapy", "physiotherapist", "pt", "طبيبة علاج طبيعي", "دكتور علاج طبيعي"];
+const TARGET_SERVICES = ["جلسة علاج طبيعي", "ج ع ط 2", "ج ع ط 5", "ج ع ط 8", "ج ع ط 11"];
+const SLIMMING_TYPES = ["cavitation", "rf", "cryo", "cryo air", "cryoblade", "excilis", "skin care"];
+
+const FIXED_SCHEDULES = [
+    { keys: ["ahmed ashraf", "أحمد أشرف"], time: "13:00", hours: 8 },
+    { keys: ["georgina", "جورجينا"], time: "13:00", hours: 8 },
+    { keys: ["abeer osman", "abeer", "عبير"], time: "14:00", hours: 7 },
+    { keys: ["ibrahim mohamad", "ibrahim", "إبراهيم"], time: "14:00", hours: 8 },
+    { keys: ["mohamed reda", "mohammad reda", "محمد رضا"], time: "14:00", hours: 8 },
+    { keys: ["ahmad ibrahim", "أحمد إبراهيم"], time: "14:00", hours: 8 },
+    { keys: ["sherouk", "shorouk", "شروق"], time: "14:00", hours: 8 },
+    { keys: ["malak ashour", "ملاك عاشور"], time: "14:00", hours: 8 },
+    { keys: ["dalia", "داليا"], time: "14:00", hours: 8 }
+];
+
+const FILES = {};
+let DATA = [], absenceAnalysis = [];
+
+const n = v => { const p = parseFloat(v); return isNaN(p) ? 0 : p; };
+const fmt = v => isNaN(v) || v == null ? '—' : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 0 }) + ' ج.م';
+
+function dzo(e,id){e.preventDefault();document.getElementById(id).style.borderColor='var(--acc)'}
+function dzl(id){document.getElementById(id).style.borderColor=''}
+function dzd(e,k){e.preventDefault();dzl('uz-'+k);const f=e.dataTransfer.files[0];if(f)sf(f,k)}
+
+function sf(file, k) {
+  if (!file) return;
+  FILES[k] = file;
+  document.getElementById('uz-' + k).classList.add('done');
+  document.getElementById('ui-' + k).textContent = '✅';
+  document.getElementById('uf-' + k).textContent = file.name;
+  
+  // تفعيل الزر فقط عند اكتمال الـ 5 ملفات
+  document.getElementById('runBtn').disabled = !(FILES.emp && FILES.att && FILES.appts && FILES.ops && FILES.enc);
+}
+
+// دالة قراءة مرنة ومحمية من أخطاء صيغ التاريخ والسيريال في إكسل
+async function readXL(file) {
+  const buf = await file.arrayBuffer();
+  const workbook = XLSX.read(buf, { type: 'array', cellDates: true, raw: false });
+  const ws = workbook.Sheets[workbook.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, { defval: '' });
+}
+
+function cleanName(name) {
+  if (!name) return "";
+  return name.toString().replace(/Dr\.\s?|د\.\s?|دكتور\s?|دكتورة\s?/g, "").trim().replace(/\s+/g, ' ');
+}
+
+function matchName(rawName, refList) {
+  let cleanRaw = cleanName(rawName).toLowerCase();
+  if (!cleanRaw) return "";
+  let exact = refList.find(r => cleanName(r).toLowerCase() === cleanRaw);
+  if (exact) return exact;
+  let found = refList.find(r => {
+    let cRef = cleanName(r).toLowerCase();
+    return cRef.includes(cleanRaw) || cleanRaw.includes(cRef);
+  });
+  return found || cleanName(rawName);
+}
+
+async function runProcess() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> جاري معالجة وربط البيانات الحية...';
+  document.getElementById('errBox').classList.add('hidden');
+
+  try {
+    // 1. تحميل كافة الملفات دفعة واحدة بأمان
+    const staffRows = await readXL(FILES.emp);
+    const attnRows = await readXL(FILES.att);
+    const apptsRows = await readXL(FILES.appts);
+    const opsRows = await readXL(FILES.ops);
+    const encRows = await readXL(FILES.enc);
+
+    if (!staffRows.length) throw new Error('ملف الموظفين فارغ أو غير صحيح.');
+
+    // 2. قراءة كشف الموظفين وتأسيس قاعدة البيانات المرجعية
+    let refNames = [];
+    let staffMetadata = {};
+
+    let sKeys = Object.keys(staffRows[0] || {});
+    let nameKey = sKeys.find(k => k.includes('الاسم') || k.toLowerCase().includes('name') || k.includes('__EMPTY_1')) || sKeys[1];
+    let roleKey = sKeys.find(k => k.toLowerCase().includes('role') || k.includes('وظيفة') || k.toLowerCase().includes('job')) || sKeys[2];
+    let branchKey = sKeys.find(k => k.includes('الفرع') || k.toLowerCase().includes('branch')) || sKeys[3];
+    let basicKey = sKeys.find(k => k.includes('الأساسي') || k.includes('الراتب')) || sKeys[4];
+    let utKey = sKeys.find(k => k.toLowerCase().includes('ut') || k.includes('غياب')) || sKeys[5];
+
+    staffRows.forEach(row => {
+        let officialName = cleanName(row[nameKey]);
+        if (!officialName || officialName.includes("الاسم") || !isNaN(officialName)) return;
+        refNames.push(officialName);
+        staffMetadata[officialName] = {
+            job: row[roleKey] || "غير محدد",
+            branch: (row[branchKey] || "الهرم").toString().trim(),
+            basic: parseFloat(row[basicKey]) || 0,
+            utDays: parseFloat(row[utKey]) || 0,
+            attendanceCount: 0, totalDelay: 0, totalOT: 0, sec02: 0,
+            prod: { kashf_pt: 0, pt_session: 0, kashf_nut: 0, follow_nut: 0, weight_loss: 0, hegama: 0, recovery: 0, tecar: 0, total_sessions: 0 },
+            opsCount: 0, encCount: 0
+        };
+    });
+
+    // 3. تحليل ملف المواعيد (Appointments) لاستخراج جلسات الدكاترة وحساب بند السكرتارية (Sec02 للفرع بالكامل)
+    let branchTotals = { "الهرم": 0, "الدقي": 0 };
+    if (apptsRows.length > 0) {
+        let apKeys = Object.keys(apptsRows[0] || {});
+        let apDoc = apKeys.find(k => k.includes('الدكتور') || k.toLowerCase().includes('doctor') || k.includes('Doctor')) || apKeys[1];
+        let apType = apKeys.find(k => k.includes('الخدمة') || k.toLowerCase().includes('type') || k.includes('Type')) || apKeys[2];
+        let apBranch = apKeys.find(k => k.includes('الفرع') || k.toLowerCase().includes('branch')) || apKeys[3];
+
+        apptsRows.forEach(row => {
+            let matchedDoc = matchName(row[apDoc], refNames);
+            let typeStr = (row[apType] || "").toString().trim().toLowerCase();
+            let bRaw = (row[apBranch] || "الهرم").toString().trim();
+            let currentBranch = bRaw.includes("دقي") || bRaw.toLowerCase().includes("dokki") ? "الدقي" : "الهرم";
+
+            let isKashfPt = typeStr.includes("كشف علاج طبيعي");
+            let isPtSession = typeStr.includes("جلسة علاج طبيعي");
+            let isKashfNut = typeStr.includes("كشف تغذية");
+            let isFollowNut = typeStr.includes("متابعة تغذية");
+            let isSlimming = SLIMMING_TYPES.some(st => typeStr.includes(st));
+            let isHegama = typeStr.includes("ج حجامه");
+            let isRecovery = typeStr.includes("ج ريكفري");
+            let isTecar = typeStr.includes("تيكار");
+
+            if (staffMetadata[matchedDoc]) {
+                let p = staffMetadata[matchedDoc].prod;
+                if (isKashfPt) p.kashf_pt++;
+                if (isPtSession) p.pt_session++;
+                if (isKashfNut) p.kashf_nut++;
+                if (isFollowNut) p.follow_nut++;
+                if (isSlimming) p.weight_loss++;
+                if (isHegama) p.hegama++;
+                if (isRecovery) p.recovery++;
+                if (isTecar) p.tecar++;
+                if (isPtSession || isSlimming || isHegama || isRecovery || isTecar) p.total_sessions++;
+            }
+
+            if (isKashfPt || isPtSession || isKashfNut || isFollowNut || isSlimming || isHegama || isRecovery || isTecar) {
+                branchTotals[currentBranch]++;
+            }
+        });
+    }
+
+    // ربط بند سكرتارية الفرع بالكامل (Sec02) بناءً على مخرجات ملف المواعيد
+    refNames.forEach(n => {
+        let emp = staffMetadata[n];
+        if (["secretary", "سكرتير", "استقبال", "receptionist"].some(r => emp.job.toLowerCase().includes(r))) {
+            let b = emp.branch.includes("دقي") ? "الدقي" : "الهرم";
+            emp.sec02 = branchTotals[b] || 0;
+        }
+    });
+
+    // 4. تحليل ملف العمليات (Ops Steps) لحساب (المطلوب)
+    if (opsRows.length > 0) {
+        let opKeys = Object.keys(opsRows[0] || {});
+        let opDoc = opKeys.find(k => k.includes('الدكتور') || k.toLowerCase().includes('doctor') || k.includes('g (doctor)')) || opKeys[1];
+        let opType = opKeys.find(k => k.includes('الخدمة') || k.toLowerCase().includes('type') || k.includes('h (type)')) || opKeys[2];
+
+        opsRows.forEach(row => {
+            let matchedDoc = matchName(row[opDoc], refNames);
+            let sVal = (row[opType] || "").toString().trim();
+            let isTarget = TARGET_SERVICES.some(ts => sVal.includes(ts) || ts.includes(sVal));
+            if (isTarget && staffMetadata[matchedDoc]) staffMetadata[matchedDoc].opsCount++;
+        });
+    }
+
+    // 5. تحليل ملف المنجز (Encounters) لحساب (المنجز الفعلي)
+    if (encRows.length > 0) {
+        let encKeys = Object.keys(encRows[0] || {});
+        let encDoc = encKeys.find(k => k.includes('الدكتور') || k.toLowerCase().includes('doctor') || k.includes('w (doctor)')) || encKeys[1];
+
+        encRows.forEach(row => {
+            let matchedDoc = matchName(row[encDoc], refNames);
+            if (staffMetadata[matchedDoc]) staffMetadata[matchedDoc].encCount++;
+        });
+    }
+
+    // 6. معالجة البصمة والحضور والغياب مع حماية التواريخ
+    let atKeys = Object.keys(attnRows[0] || {});
+    let uKey = atKeys.find(k => k.includes('الاسم') || k.toLowerCase().includes('user') || k.includes('المستخدم')) || atKeys[0];
+    let cKey = atKeys.find(k => k.includes('حضور') || k.toLowerCase().includes('created') || k.includes('الحضور')) || atKeys[1];
+    let oKey = atKeys.find(k => k.includes('انصراف') || k.toLowerCase().includes('updated') || k.includes('الانصراف')) || atKeys[2];
+
+    let employeeDatesMap = {}, allUniqueDates = new Set();
+    refNames.forEach(n => employeeDatesMap[n] = new Set());
+
+    attnRows.forEach(row => {
+        let matchedName = matchName(row[uKey], refNames);
+        if (!staffMetadata[matchedName]) return;
+
+        // معالجة مرنة للتاريخ والوقت عشان نمنع الـ Crash على الموبايل
+        let checkinDt = row[cKey];
+        let checkoutDt = row[oKey];
+
+        if (!(checkinDt instanceof Date) && checkinDt) checkinDt = new Date(checkinDt);
+        if (!(checkoutDt instanceof Date) && checkoutDt) checkoutDt = new Date(checkoutDt);
+
+        if (!checkinDt || isNaN(checkinDt.getTime())) return;
+
+        // استخراج صيغة التاريخ يدوياً بأمان
+        let dateString = checkinDt.getFullYear() + '-' + String(checkinDt.getMonth() + 1).padStart(2, '0') + '-' + String(checkinDt.getDate()).padStart(2, '0');
+        allUniqueDates.add(dateString);
+        employeeDatesMap[matchedName].add(dateString);
+
+        staffMetadata[matchedName].attendanceCount = employeeDatesMap[matchedName].size;
+
+        let checkinTimeVal = checkinDt.getHours() * 60 + checkinDt.getMinutes();
+        let officialHour = 14, reqHours = 8;
+        let calcOt = !NO_OVERTIME_ROLES.some(r => staffMetadata[matchedName].job.toLowerCase().includes(r));
+
+        let fixedSched = FIXED_SCHEDULES.find(fs => fs.keys.some(k => matchedName.toLowerCase().includes(k)));
+        if (fixedSched) {
+            officialHour = parseInt(fixedSched.time.split(':')[0]); reqHours = fixedSched.hours;
+        } else if (staffMetadata[matchedName].job.toLowerCase().includes("secretary") || staffMetadata[matchedName].job.includes("سكرتير")) {
+            officialHour = Math.abs(checkinTimeVal - (11 * 60)) < Math.abs(checkinTimeVal - (15 * 60)) ? 11 : 15;
+            reqHours = 8;
+        }
+
+        if (checkinTimeVal > (officialHour * 60)) {
+            staffMetadata[matchedName].totalDelay += (checkinTimeVal - (officialHour * 60));
+        }
+        if (calcOt && checkoutDt && !isNaN(checkoutDt.getTime())) {
+            let actH = (checkoutDt.getTime() - checkinDt.getTime()) / (1000 * 60 * 60);
+            if (actH > reqHours) staffMetadata[matchedName].totalOT += Math.round((actH - reqHours) * 60);
+        }
+    });
+
+    // 7. حساب تدقيق ومقارنة غيابات الـ UT
+    absenceAnalysis = [];
+    let totalExpectedDays = Array.from(allUniqueDates).filter(d => new Date(d).getDay() !== 5).length; // استبعاد الجمعة
+
+    refNames.forEach(name => {
+        let emp = staffMetadata[name];
+        let compAbs = Math.max(0, totalExpectedDays - employeeDatesMap[name].size);
+        let diff = emp.utDays - compAbs;
+        let status = diff === 0 ? "✅ متطابق" : (diff > 0 ? "🔴 ملفك أكثر" : "🟡 التقرير أكثر");
+        absenceAnalysis.push({
+            name, yourCount: emp.utDays, rptCount: compAbs, diff, status,
+            note: diff > 0 ? `سجلت ${emp.utDays} يدوياً والسيستم لقط ${compAbs}` : (diff < 0 ? `السيستم لقط ${compAbs} وأنت سجلت ${emp.utDays}` : "تطابق كامل")
+        });
+    });
+
+    // 8. رندرة وتعبئة البيانات في الـ Dashboard
+    DATA = refNames.map(n => ({ name: n, ...staffMetadata[n] }));
+    renderDashboardTables();
+
+    // تحديث الهيدر والملخص السريع في السايدبار
+    document.getElementById('emptyMsg').style.display = 'none';
+    document.getElementById('periodLbl').textContent = `تم الربط الشامل بنجاح — ${DATA.length} موظف`;
+    document.getElementById('sbStats').style.display = 'block';
+    
+    // رندرة الـ KPIs العلوية ونظرة عامة والشرتات
+    renderKPIsAnd
